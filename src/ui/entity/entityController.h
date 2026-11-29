@@ -93,6 +93,14 @@ class EntityController : public QObject {
     Q_INVOKABLE QObject* get(const QString& entityId);
 
     /**
+     * @brief Resolve the activity supplying fallback physical-button mappings.
+     * With no active activity, the conventional "hardkey_defaults" label is used.
+     * Otherwise the active activity must declare #DEFAULT_BUTTON_MAPPING=<activity entity ID>.
+     */
+    Q_INVOKABLE QObject* getDefaultButtonMappingActivity(const QString& activityId);
+    Q_INVOKABLE bool activityKeepsHardkeys(const QString& activityId) const;
+
+    /**
      * @brief The qrc URL of the detail screen of an entity, see EntityScreens.
      * @param entity the entity object as returned by get()
      * @return the URL, or an empty URL if the entity has no detail screen: then nothing is opened.

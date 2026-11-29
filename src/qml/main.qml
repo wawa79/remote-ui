@@ -65,6 +65,10 @@ ApplicationWindow {
         }
 
         if (!containerSecond.loader.active) {
+            if (parameters.entityObj && parameters.entityObj.type === EntityTypes.Activity
+                    && root.containerMainItem) {
+                root.containerMainItem.setActiveActivity(parameters.entityObj);
+            }
             console.info("Loading second container", source, parameters.entityId ? parameters.entityId : "");
             containerSecond.loader.openAfterLoad = openAfterLoad;
             containerSecond.loader.active = true;
@@ -421,6 +425,14 @@ ApplicationWindow {
         property alias keyboard: keyboard
         property alias keyboardInputField: keyboardInputField
         property bool isActivityOpen: false
+
+        function closeActivityScreen(entityId) {
+            const screen = containerSecond.loader.item;
+            if (screen && screen.entityId === entityId && typeof screen.close === "function") {
+                console.info("Closing stopped activity screen:", entityId);
+                screen.close();
+            }
+        }
 
         Loader {
             id: containerMain

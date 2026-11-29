@@ -263,6 +263,10 @@ Item {
     onInitialFocusVisibleChanged: reclaimFocus()
 
     property bool overrideActive: false
+    // Optional global physical-key dispatch. Local overrides keep priority; this hook runs before
+    // the scope's default handlers, so screen-specific controls remain authoritative.
+    property var physicalKeyHandler: null
+    property var physicalKeyHasHandler: null
     property var defaultConfig: ({})
     property var defaultConfigOriginal: ({})
     property bool defaultConfigCaptured: false
@@ -413,6 +417,8 @@ Item {
         case ButtonNavigation.ConfigType.LongPress:
             if (overrideConfig[key] && overrideConfig[key].long_press) {
                 return true;
+            } else if (physicalKeyHasHandler && physicalKeyHasHandler(key, "long_press")) {
+                return true;
             } else if (defaultConfig[key] && defaultConfig[key].long_press) {
                 return true;
             } else {
@@ -427,6 +433,8 @@ Item {
             if (overrideConfig[key] && overrideConfig[key].pressed) {
                 overrideConfig[key].pressed();
                 return;
+            } else if (physicalKeyHandler && physicalKeyHandler(key, "short_press")) {
+                return;
             } else if (defaultConfig[key] && defaultConfig[key].pressed) {
                 defaultConfig[key].pressed();
                 return;
@@ -436,7 +444,9 @@ Item {
         case ButtonNavigation.ConfigType.PressedRepeat:
             if (overrideConfig[key] && overrideConfig[key].pressed_repeat) {
                 overrideConfig[key].pressed_repeat();
-                return
+                return;
+            } else if (physicalKeyHandler && physicalKeyHandler(key, "short_press")) {
+                return;
             } else if (defaultConfig[key] && defaultConfig[key].pressed_repeat) {
                 defaultConfig[key].pressed_repeat();
                 return;
@@ -456,6 +466,8 @@ Item {
         case ButtonNavigation.ConfigType.LongPress:
             if (overrideConfig[key] && overrideConfig[key].long_press) {
                 overrideConfig[key].long_press();
+                return;
+            } else if (physicalKeyHandler && physicalKeyHandler(key, "long_press")) {
                 return;
             } else if (defaultConfig[key] && defaultConfig[key].long_press) {
                 defaultConfig[key].long_press();

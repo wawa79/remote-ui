@@ -475,6 +475,75 @@ void EntityController::deleteEntities(const QStringList& entities) {
         });
 }
 
+bool EntityController::activityKeepsHardkeys(const QString& activityId) const {
+    const auto* activity = qobject_cast<const entity::Activity*>(m_entities.value(activityId));
+    return activity &&
+            singleActivityDirective(activity->getDescription(), QStringLiteral("ACTIVITY_HARDKEYS")) ==
+                    QStringLiteral("1");
+}
+
+QObject* EntityController::getDefaultButtonMappingActivity(const QString& activityId) {
+    // With no active activity, retain the conventional name used to discover the global defaults.
+    // For an activity-specific fallback, the directive contains the target entity ID, never its
+    // localized display name.
+    if (!activityId.isEmpty()) {
+        auto* active = qobject_cast<entity::Activity*>(m_entities.value(activityId));
+        if (!active) {
+            qCWarning(lcEntityController()) << "[Hardkey] active activity ID not found:" << activityId;
+            return nullptr;
+        }
+
+        const QString description = active->getDescription();
+        const QString defaultActivityId =
+                singleActivityDirective(description, QStringLiteral("DEFAULT_BUTTON_MAPPING"));
+        qCInfo(lcEntityController()) << "[Hardkey] fallback directive:"
+                                     << "active ID:" << activityId
+                                     << "description:" << description
+                                     << "target activity ID:" << defaultActivityId;
+
+        if (defaultActivityId.isEmpty()) {
+            qCInfo(lcEntityController()) << "[Hardkey] no DEFAULT_BUTTON_MAPPING directive for" << activityId;
+            return nullptr;
+        }
+
+        auto* match = qobject_cast<entity::Activity*>(m_entities.value(defaultActivityId));
+        if (!match) {
+            qCWarning(lcEntityController()) << "[Hardkey] fallback activity ID not found or not loaded:"
+                                            << defaultActivityId;
+            return nullptr;
+        }
+
+        qCInfo(lcEntityController()) << "[Hardkey] resolved fallback activity:"
+                                     << match->getId() << match->getName();
+        return match;
+    }
+
+    // Global fallback when no activity owns the physical keys. This legacy convention still
+    // uses the exact activity label "hardkey_defaults".
+    entity::Activity* match = nullptr;
+    for (entity::Base* candidate : qAsConst(m_entities)) {
+        auto* activity = qobject_cast<entity::Activity*>(candidate);
+        if (!activity || activity->getName() != QStringLiteral("hardkey_defaults")) {
+            continue;
+        }
+
+        if (match) {
+            qCWarning(lcEntityController()) << "[Hardkey] ambiguous global hardkey_defaults activities:"
+                                            << match->getId() << activity->getId();
+            return nullptr;
+        }
+        match = activity;
+    }
+
+    if (!match) {
+        qCWarning(lcEntityController()) << "[Hardkey] global activity named hardkey_defaults not found";
+    } else {
+        qCInfo(lcEntityController()) << "[Hardkey] resolved global fallback activity:"
+                                     << match->getId() << match->getName();
+    }
+    return match;
+}
+
 QObject* EntityController::qmlInstance(QQmlEngine* engine, QJSEngine* scriptEngine) {
     Q_UNUSED(scriptEngine)
 

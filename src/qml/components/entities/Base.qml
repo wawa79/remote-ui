@@ -57,7 +57,7 @@ Rectangle {
 
 
     property bool isHighLightEnabled: true
-    property bool isSelected: isHighLightEnabled ? parent.isCurrentItem : false
+    property bool isSelected: isHighLightEnabled ? parent.isCurrentItem && (ui.editMode || root.containerMainItem.uiNavigationMode) : false
     property bool isInGroup: false
     property string parentGroupId
     property bool editMode
