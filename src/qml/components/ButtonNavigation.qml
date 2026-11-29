@@ -277,6 +277,30 @@ Item {
     property var repeats: ({})
     property var longPressExecuted: ({})
 
+    // Shared across every ButtonNavigation in this window. A long press may change
+    // the input owner, so a per-component flag cannot suppress the remaining key repeats.
+    function isPhysicalKeyLongPressConsumed(key) {
+        const window = Window.window;
+        return !!(window && window.physicalKeyLongPressConsumed
+                  && window.physicalKeyLongPressConsumed[key]);
+    }
+
+    function setPhysicalKeyLongPressConsumed(key, consumed) {
+        const window = Window.window;
+        if (!window) {
+            return;
+        }
+
+        const state = Object.assign({}, window.physicalKeyLongPressConsumed || {});
+        if (consumed) {
+            state[key] = true;
+        } else {
+            delete state[key];
+        }
+        window.physicalKeyLongPressConsumed = state;
+    }
+
+
     enum ConfigType {
         Pressed,
         PressedRepeat,
@@ -488,7 +512,7 @@ Item {
         }
 
         function onKeyPressedFor(owner, key) {
-            if (!handlesOwner(owner)) {
+            if (!handlesOwner(owner) || buttonNavigation.isPhysicalKeyLongPressConsumed(key)) {
                 return;
             }
 
@@ -506,6 +530,9 @@ Item {
                     const timerKey = key;
                     stopTimer(timerKey);
                     buttonNavigation.longPressExecuted[timerKey] = true;
+                    // Latch before dispatch: the command may replace this screen and its
+                    // ButtonNavigation before the physical key is released.
+                    buttonNavigation.setPhysicalKeyLongPressConsumed(timerKey, true);
                     executeCommand(timerKey, ButtonNavigation.ConfigType.LongPress);
                 };
                 timer.restart();
@@ -522,6 +549,9 @@ Item {
         }
 
         function onKeyReleasedFor(owner, key) {
+            // Clear globally even if this instance no longer owns input. Another
+            // ButtonNavigation may be the one that receives the release after a screen change.
+            buttonNavigation.setPhysicalKeyLongPressConsumed(key, false);
             if (!handlesOwner(owner)) {
                 return;
             }

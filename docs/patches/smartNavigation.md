@@ -41,6 +41,10 @@ La valeur de `#DEFAULT_BUTTON_MAPPING` est l'ID d'entité d'une activité, et no
 
 Le mapping propre à l'activité reste prioritaire touche par touche et type d'appui par type d'appui. Une cible absente ou invalide ne fournit aucun repli.
 
+## Gestion des appuis longs
+
+Lorsqu'un appui long est déclenché, la touche physique est verrouillée globalement jusqu'à son événement de relâchement. Les répétitions reçues après un changement d'écran ou de propriétaire de l'entrée sont ignorées : elles ne peuvent donc pas être interprétées comme un nouvel appui court. L'événement de relâchement reste transmis au gestionnaire actif.
+
 ## Touches et intégration
 
 Le routage concerne les boutons physiques connus de `InputController`, notamment DPAD, HOME, VOICE, VOLUME, MUTE, PLAY, PREV, NEXT, POWER et CHANNEL. Les mappings restent des commandes d'entités fournies par le Core-API ; ce patch n'en crée pas automatiquement.

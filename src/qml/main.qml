@@ -28,6 +28,8 @@ ApplicationWindow {
     title: "Remote Two simulator"
     // hidden while the display is off, so that nothing is rendered (on a remote only)
     visible: Power.windowShown
+    // Shared physical-key state across ButtonNavigation instances and screen changes.
+    property var physicalKeyLongPressConsumed: ({})
 
     minimumWidth: ui.width * ui.ratio
     maximumWidth: minimumWidth
