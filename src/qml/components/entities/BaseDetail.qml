@@ -137,6 +137,12 @@ Rectangle {
         entityBaseDetailContainer.state = "closed";
 //        buttonNavigation.releaseControl();
 
+        const mainScreen = containerMain ? containerMain.item : null;
+        if (entityObj && entityObj.type === EntityTypes.Activity
+                && mainScreen && mainScreen.clearActiveActivity) {
+            mainScreen.clearActiveActivity(entityObj);
+        }
+
         if (entityBaseDetailContainer.skipAnimation) {
             entityBaseDetailContainer.closed();
         }
@@ -144,6 +150,24 @@ Rectangle {
 
     Components.ButtonNavigation {
         id: buttonNavigation
+        physicalKeyHandler: function(key, pressType) {
+            const mainScreen = containerMain ? containerMain.item : null;
+            if (mainScreen && mainScreen.activeActivity && mainScreen.uiNavigationMode
+                    && key.indexOf("DPAD_") === 0) {
+                return false;
+            }
+            return mainScreen && mainScreen.dispatchActivityButton
+                    ? mainScreen.dispatchActivityButton(key, pressType) : false;
+        }
+        physicalKeyHasHandler: function(key, pressType) {
+            const mainScreen = containerMain ? containerMain.item : null;
+            if (mainScreen && mainScreen.activeActivity && mainScreen.uiNavigationMode
+                    && key.indexOf("DPAD_") === 0) {
+                return false;
+            }
+            return mainScreen && mainScreen.hasActivityButtonCommand
+                    ? mainScreen.hasActivityButtonCommand(key, pressType) : false;
+        }
         defaultConfig: {
             "BACK": {
                 "pressed": function() {

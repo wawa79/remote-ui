@@ -7,6 +7,7 @@ import QtQuick.Layouts 1.15
 import QtGraphicalEffects 1.0
 import QtQml.Models 2.1
 
+import Entity.Activity 1.0
 import Entity.Controller 1.0
 import Entity.MediaPlayer 1.0
 import Group.Controller 1.0
@@ -34,6 +35,128 @@ Item {
     property alias pages: pages
     property alias currentPage: pages.currentItem
     property QtObject currentEntity: pages.currentItem.currentItem
+
+    // The last activity opened remains the physical-command context while its detail screen is hidden.
+    property string activeActivityId: ""
+    readonly property QtObject activeActivity: activeActivityId !== "" ? EntityController.get(activeActivityId) : null
+    property bool uiNavigationMode: true
+
+    function setActiveActivity(entityObj) {
+        if (!entityObj || entityObj.type !== EntityTypes.Activity) {
+            return;
+        }
+        activeActivityId = entityObj.id;
+        uiNavigationMode = false;
+        console.info("Physical command context:", entityObj.id);
+    }
+
+    function clearActiveActivity(entityObj) {
+        if (!entityObj || entityObj.type !== EntityTypes.Activity
+                || activeActivityId !== entityObj.id) {
+            return;
+        }
+
+        if (EntityController.activityKeepsHardkeys(entityObj.id)) {
+            console.info("Physical command context retained after screen close:", entityObj.id);
+            return;
+        }
+
+        activeActivityId = "";
+        console.info("Physical command context cleared after screen close:", entityObj.id);
+    }
+
+    function resolveActivityButtonCommand(buttonName, pressType) {
+        const activity = activeActivity;
+
+        function findCommand(source) {
+            if (!source || !source.buttonMapping) {
+                return null;
+            }
+
+            const mapping = source.buttonMapping.find(
+                entry => entry.button === buttonName
+            );
+
+            if (!mapping) {
+                return null;
+            }
+
+            const command = mapping[pressType];
+
+            if (!command || !command.entity_id || !command.cmd_id) {
+                return null;
+            }
+
+            return {
+                command: command,
+                sourceId: source.id
+            };
+        }
+
+        // Activity-specific commands take priority. Fall back when the requested
+        // press type is missing or invalid, even if a mapping entry exists.
+        const specific = findCommand(activity);
+        if (specific) {
+            return specific;
+        }
+
+        const defaults = EntityController.getDefaultButtonMappingActivity(
+            activity ? activity.id : ""
+        );
+
+        if (defaults && (!activity || defaults.id !== activity.id)) {
+            return findCommand(defaults);
+        }
+
+        return null;
+    }
+
+    function hasActivityButtonCommand(buttonName, pressType) {
+        return resolveActivityButtonCommand(buttonName, pressType) !== null;
+    }
+
+    function dispatchActivityButton(buttonName, pressType = "short_press") {
+        const activity = activeActivity;
+        const activityMapping = activity && activity.buttonMapping
+                ? activity.buttonMapping.find(entry => entry.button === buttonName) : null;
+        console.info("[Hardkey] dispatch:", buttonName, pressType,
+                    "| active activity:", activity ? activity.id : "<none>",
+                    "| activity mapping:", activityMapping ? "found" : "missing");
+
+        const resolved = resolveActivityButtonCommand(buttonName, pressType);
+        if (!resolved) {
+            console.info("[Hardkey] no command:", buttonName, pressType);
+            return false;
+        }
+
+        const command = resolved.command;
+        console.info("[Hardkey] execute:", buttonName, pressType,
+                    "| source:", resolved.sourceId || "<none>",
+                    "| target:", command.entity_id, command.cmd_id,
+                    "| params:", JSON.stringify(command.params || {}));
+        EntityController.onEntityCommand(command.entity_id, command.cmd_id, command.params ? command.params : {});
+        return true;
+    }
+
+    Connections {
+        target: mainContainerRoot.activeActivity
+        ignoreUnknownSignals: true
+
+        function onStateChanged() {
+            if (mainContainerRoot.activeActivity
+                    && mainContainerRoot.activeActivity.state === ActivityStates.Off) {
+                const stoppedId = mainContainerRoot.activeActivityId;
+                console.info("Physical command context stopped:", stoppedId);
+                mainContainerRoot.activeActivityId = "";
+                mainContainerRoot.uiNavigationMode = true;
+                if (pages.currentItem) {
+                    pages.currentItem.currentIndex = 0;
+                    pages.currentItem.positionViewAtBeginning();
+                }
+                root.closeActivityScreen(stoppedId);
+            }
+        }
+    }
 
     property QtObject entityObjToEdit
     property QtObject groupObjToEdit
@@ -305,6 +428,16 @@ Item {
         defaultConfig: {
             "DPAD_RIGHT": {
                 "pressed": function() {
+                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
+                        mainContainerRoot.dispatchActivityButton("DPAD_RIGHT");
+                        return;
+                    }
+
+                    if (!mainContainerRoot.activeActivity
+                            && mainContainerRoot.dispatchActivityButton("DPAD_RIGHT")) {
+                        return;
+                    }
+
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -319,6 +452,16 @@ Item {
             },
             "DPAD_LEFT": {
                 "pressed": function() {
+                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
+                        mainContainerRoot.dispatchActivityButton("DPAD_LEFT");
+                        return;
+                    }
+
+                    if (!mainContainerRoot.activeActivity
+                            && mainContainerRoot.dispatchActivityButton("DPAD_LEFT")) {
+                        return;
+                    }
+
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -341,6 +484,16 @@ Item {
             // page navigation
             "DPAD_DOWN": {
                 "pressed": function() {
+                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
+                        mainContainerRoot.dispatchActivityButton("DPAD_DOWN");
+                        return;
+                    }
+
+                    if (!mainContainerRoot.activeActivity
+                            && mainContainerRoot.dispatchActivityButton("DPAD_DOWN")) {
+                        return;
+                    }
+
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -362,6 +515,16 @@ Item {
             },
             "DPAD_UP": {
                 "pressed": function() {
+                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
+                        mainContainerRoot.dispatchActivityButton("DPAD_UP");
+                        return;
+                    }
+
+                    if (!mainContainerRoot.activeActivity
+                            && mainContainerRoot.dispatchActivityButton("DPAD_UP")) {
+                        return;
+                    }
+
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -383,6 +546,16 @@ Item {
             },
             "DPAD_MIDDLE": {
                 "pressed": function() {
+                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
+                        mainContainerRoot.dispatchActivityButton("DPAD_MIDDLE");
+                        return;
+                    }
+
+                    if (!mainContainerRoot.activeActivity
+                            && mainContainerRoot.dispatchActivityButton("DPAD_MIDDLE")) {
+                        return;
+                    }
+
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -394,30 +567,50 @@ Item {
                     }
 
                     if (!currentEntity.delegateItem.groupObj) {
-                        if (Config.entityButtonFuncInverted) {
+                        if (Config.entityButtonFuncInverted
+                            || (currentEntity.delegateItem.entityObj.type === EntityTypes.Activity
+                                && (currentEntity.delegateItem.entityObj.state === ActivityStates.Running
+                                    || currentEntity.delegateItem.entityObj.state === ActivityStates.On))) {
                             currentEntity.delegateItem.open();
                         } else {
                             currentEntity.delegateItem.control();
                         }
                     } else {
                         if (currentEntity.delegateItem.state === "closed") {
-                            if (Config.entityButtonFuncInverted) {
+                            if (Config.entityButtonFuncInverted
+                                || (currentEntity.delegateItem.entityObj.type === EntityTypes.Activity
+                                    && (currentEntity.delegateItem.entityObj.state === ActivityStates.Running
+                                        || currentEntity.delegateItem.entityObj.state === ActivityStates.On))) {
                                 currentEntity.delegateItem.open();
                             } else {
                                 currentEntity.delegateItem.toggle();
                             }
                         } else {
+                            const item = currentEntity.delegateItem.groups.currentItem.item;
                             // open() and control() refuse an unavailable entity themselves, on a
                             // page and inside a group alike
-                            if (Config.entityButtonFuncInverted) {
+                            if (Config.entityButtonFuncInverted
+                                || (item.entityObj.type === EntityTypes.Activity
+                                && (item.entityObj.state === ActivityStates.Running
+                                    || item.entityObj.state === ActivityStates.On))) {
                                 currentEntity.delegateItem.groups.currentItem.item.open();
                             } else {
-                                currentEntity.delegateItem.groups.currentItem.item.control();
+                                item.control();
                             }
                         }
                     }
                 },
                 "long_press": function() {
+                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
+                        mainContainerRoot.dispatchActivityButton("DPAD_MIDDLE", "long_press");
+                        return;
+                    }
+
+                    if (!mainContainerRoot.activeActivity
+                            && mainContainerRoot.dispatchActivityButton("DPAD_MIDDLE", "long_press")) {
+                        return;
+                    }
+
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -448,6 +641,36 @@ Item {
                             }
                         }
                     }
+                }
+            },
+            "VOLUME_UP": {
+                "pressed": function() {
+                    mainContainerRoot.dispatchActivityButton("VOLUME_UP");
+                }
+            },
+            "VOLUME_DOWN": {
+                "pressed": function() {
+                    mainContainerRoot.dispatchActivityButton("VOLUME_DOWN");
+                }
+            },
+            "MUTE": {
+                "pressed": function() {
+                    mainContainerRoot.dispatchActivityButton("MUTE");
+                }
+            },
+            "PLAY": {
+                "pressed": function() {
+                    mainContainerRoot.dispatchActivityButton("PLAY");
+                }
+            },
+            "PREV": {
+                "pressed": function() {
+                    mainContainerRoot.dispatchActivityButton("PREV");
+                }
+            },
+            "NEXT": {
+                "pressed": function() {
+                    mainContainerRoot.dispatchActivityButton("NEXT");
                 }
             },
             "CHANNEL_UP": {
@@ -486,8 +709,78 @@ Item {
                     }
                 }
             },
+            "POWER": {
+                "pressed": function() {
+                    if (mainContainerBlockingMouseArea.enabled) {
+                        mainContainerRoot.closeMenu();
+                        return;
+                    }
+
+                    if (EntityController.activities.length === 0) {
+                        return;
+                    }
+
+                    popupMenu.title = qsTr("Turn off");
+                    let menuItems = [];
+
+                    for (let i = 0; i<EntityController.activities.length; i++) {
+                        const e = EntityController.activities[i];
+
+                        const entityObj = EntityController.get(e);
+
+                        if (entityObj.hasFeature(MediaPlayerFeatures.On_off) || entityObj.type == EntityTypes.Activity) {
+                            menuItems.push({
+                                               title: entityObj.name,
+                                               icon: entityObj.icon,
+                                               callback: function() {
+                                                   if (entityObj.type == EntityTypes.Activity) {
+                                                       checkActivityReadiness(entityObj, false, function(activityObj) {
+                                                           activityObj.turnOff();
+                                                       });
+                                                   } else {
+                                                       entityObj.turnOff();
+                                                   }
+                                               }
+                                           });
+                        }
+                    }
+
+                    if (EntityController.activities.length > 1) {
+                        menuItems.push({
+                                           title: qsTr("Turn off all"),
+                                           icon: "uc:power-off",
+                                           callback: function() {
+                                               for (let i = 0; i<EntityController.activities.length; i++) {
+                                                   const eObj = EntityController.get(EntityController.activities[i]);
+
+                                                   if (eObj.type == EntityTypes.Activity) {
+                                                       checkActivityReadiness(eObj, false, function(activityObj) {
+                                                           activityObj.turnOff();
+                                                       });
+                                                   } else {
+                                                       eObj.turnOff();
+                                                   }
+                                               }
+                                           }
+                                       });
+                    }
+
+                    popupMenu.menuItems = menuItems;
+                    popupMenu.open();
+                }
+            },
             "HOME": {
                 "pressed": function() {
+                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
+                        mainContainerRoot.dispatchActivityButton("HOME");
+                        return;
+                    }
+
+                    if (!mainContainerRoot.activeActivity
+                            && mainContainerRoot.dispatchActivityButton("HOME")) {
+                        return;
+                    }
+
                     mainContainerRoot.showWhenUncovered();
 
                     if (mainContainerBlockingMouseArea.enabled) {
@@ -504,6 +797,13 @@ Item {
                 "long_press": function() {
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
+                        return;
+                    }
+
+                    if (mainContainerRoot.activeActivity) {
+                        mainContainerRoot.uiNavigationMode = true;
+                        pages.currentItem.currentIndex = 0;
+                        pages.currentItem.positionViewAtBeginning();
                         return;
                     }
 
