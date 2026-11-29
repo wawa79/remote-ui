@@ -172,6 +172,22 @@ Item {
         console.info("Physical keypad mode:", uiNavigationMode ? "UI navigation" : "activity mapping");
     }
 
+    // Check every activity, not only the last one used as the hardkey context.
+    // Any running/on activity that keeps hardkey focus prevents the automatic
+    // return to UI navigation when the activity screen closes.
+    function hasActiveHardkeyActivity() {
+        for (let i = 0; i < EntityController.activities.length; i++) {
+            const entityObj = EntityController.get(EntityController.activities[i]);
+            if (entityObj && entityObj.type === EntityTypes.Activity
+                    && (entityObj.state === ActivityStates.On
+                        || entityObj.state === ActivityStates.Running)
+                    && EntityController.activityKeepsHardkeys(entityObj.id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     Connections {
         target: mainContainerRoot.activeActivity
         ignoreUnknownSignals: true
@@ -201,8 +217,9 @@ Item {
         function onIsActivityOpenChanged() {
             if (root.isActivityOpen) {
                 mainContainerRoot.uiNavigationMode = false;
-            } else if (!mainContainerRoot.activeActivity) {
+            } else if (!mainContainerRoot.hasActiveHardkeyActivity()) {
                 mainContainerRoot.uiNavigationMode = true;
+                console.info("No active activity keeps hardkey focus: UI navigation enabled");
             }
         }
     }
