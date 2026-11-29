@@ -84,7 +84,8 @@ Item {
 
             const command = mapping[pressType];
 
-            if (!command || !command.entity_id || !command.cmd_id) {
+            if (!command || !command.entity_id || !command.cmd_id
+                    || !EntityController.get(command.entity_id)) {
                 return null;
             }
 

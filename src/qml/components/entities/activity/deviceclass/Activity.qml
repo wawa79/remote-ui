@@ -262,7 +262,9 @@ EntityComponents.BaseDetail {
                                                 overrideConfig[buttonMap.button] =  ({});
                                             }
 
-                                            if (buttonMap.short_press) {
+                                            if (buttonMap.short_press && buttonMap.short_press.entity_id
+                                                    && buttonMap.short_press.cmd_id
+                                                    && EntityController.get(buttonMap.short_press.entity_id)) {
                                                 // let's setup short press first
                                                 let e = EntityController.get(buttonMap.short_press.entity_id);
 
@@ -344,7 +346,9 @@ EntityComponents.BaseDetail {
                                                 }
                                             }
 
-                                            if (buttonMap.long_press) {
+                                            if (buttonMap.long_press && buttonMap.long_press.entity_id
+                                                    && buttonMap.long_press.cmd_id
+                                                    && EntityController.get(buttonMap.long_press.entity_id)) {
                                                 // now tackle the long press
                                                 let eL = EntityController.get(buttonMap.long_press.entity_id);
 
@@ -486,6 +490,11 @@ EntityComponents.BaseDetail {
                 voice.start(entityObj.voiceAssistantEntityId, entityObj.voiceAssistantProfileId);
             },
             "released": function() {
+                const mainScreen = containerMain ? containerMain.item : null;
+                if (mainScreen && (mainScreen.hasActivityButtonCommand("VOICE", "short_press")
+                        || mainScreen.hasActivityButtonCommand("VOICE", "long_press"))) {
+                    return;
+                }
                 voice.stop();
             }
         }
