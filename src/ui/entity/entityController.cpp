@@ -591,8 +591,8 @@ void EntityController::deleteEntities(const QStringList& entities) {
 bool EntityController::activityKeepsHardkeys(const QString& activityId) const {
     const auto* activity = qobject_cast<const entity::Activity*>(m_entities.value(activityId));
     return activity &&
-            singleActivityDirective(activity->getDescription(), QStringLiteral("ACTIVITY_HARDKEYS")) ==
-                    QStringLiteral("1");
+            singleActivityDirective(activity->getDescription(), QStringLiteral("FOCUS_HARDKEYS")) !=
+                    QStringLiteral("0");
 }
 
 QObject* EntityController::getDefaultButtonMappingActivity(const QString& activityId) {

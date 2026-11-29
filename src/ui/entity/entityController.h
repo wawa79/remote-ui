@@ -101,6 +101,10 @@ class EntityController : public QObject {
      * Otherwise the active activity must declare #DEFAULT_BUTTON_MAPPING=<activity entity ID>.
      */
     Q_INVOKABLE QObject* getDefaultButtonMappingActivity(const QString& activityId);
+    /**
+     * @brief Whether an activity retains physical-key focus after its detail screen closes.
+     * Activities keep focus by default; #FOCUS_HARDKEYS=0 explicitly opts out.
+     */
     Q_INVOKABLE bool activityKeepsHardkeys(const QString& activityId) const;
 
     /**
