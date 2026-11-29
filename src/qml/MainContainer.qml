@@ -62,6 +62,7 @@ Item {
         }
 
         activeActivityId = "";
+        uiNavigationMode = true;
         console.info("Physical command context cleared after screen close:", entityObj.id);
     }
 
@@ -138,6 +139,38 @@ Item {
         return true;
     }
 
+    // The last activity owns the physical keys until its focus is explicitly released.
+    function routesKeysToActivity() {
+        return !!activeActivity && !uiNavigationMode;
+    }
+
+    function handlePhysicalKey(key, pressType) {
+        // HOME long press switches modes; it is never an activity command in the list.
+        if (key === "HOME" && pressType === "long_press") {
+            return false;
+        }
+        if (!routesKeysToActivity()) {
+            return false;
+        }
+        dispatchActivityButton(key, pressType);
+        // Unmapped keys are consumed too: they must not fall through to UI navigation.
+        return true;
+    }
+
+    function hasPhysicalKeyLongPress(key) {
+        return routesKeysToActivity() && key !== "HOME"
+                && hasActivityButtonCommand(key, "long_press");
+    }
+
+    function toggleUiNavigationMode() {
+        if (!activeActivity || !EntityController.activityKeepsHardkeys(activeActivity.id)) {
+            uiNavigationMode = true;
+            return;
+        }
+        uiNavigationMode = !uiNavigationMode;
+        console.info("Physical keypad mode:", uiNavigationMode ? "UI navigation" : "activity mapping");
+    }
+
     Connections {
         target: mainContainerRoot.activeActivity
         ignoreUnknownSignals: true
@@ -167,8 +200,8 @@ Item {
         function onIsActivityOpenChanged() {
             if (root.isActivityOpen) {
                 mainContainerRoot.uiNavigationMode = false;
-            } else {
-                mainContainerRoot.uiNavigationMode = mainContainerRoot.activeActivityId === "";
+            } else if (!mainContainerRoot.activeActivity) {
+                mainContainerRoot.uiNavigationMode = true;
             }
         }
     }
@@ -440,19 +473,15 @@ Item {
 
     Components.ButtonNavigation {
         id: buttonNavigation
+        physicalKeyHandler: function(key, pressType) {
+            return mainContainerRoot.handlePhysicalKey(key, pressType);
+        }
+        physicalKeyHasHandler: function(key, pressType) {
+            return mainContainerRoot.hasPhysicalKeyLongPress(key);
+        }
         defaultConfig: {
             "DPAD_RIGHT": {
                 "pressed": function() {
-                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
-                        mainContainerRoot.dispatchActivityButton("DPAD_RIGHT");
-                        return;
-                    }
-
-                    if (!mainContainerRoot.activeActivity
-                            && mainContainerRoot.dispatchActivityButton("DPAD_RIGHT")) {
-                        return;
-                    }
-
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -467,16 +496,6 @@ Item {
             },
             "DPAD_LEFT": {
                 "pressed": function() {
-                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
-                        mainContainerRoot.dispatchActivityButton("DPAD_LEFT");
-                        return;
-                    }
-
-                    if (!mainContainerRoot.activeActivity
-                            && mainContainerRoot.dispatchActivityButton("DPAD_LEFT")) {
-                        return;
-                    }
-
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -499,16 +518,6 @@ Item {
             // page navigation
             "DPAD_DOWN": {
                 "pressed": function() {
-                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
-                        mainContainerRoot.dispatchActivityButton("DPAD_DOWN");
-                        return;
-                    }
-
-                    if (!mainContainerRoot.activeActivity
-                            && mainContainerRoot.dispatchActivityButton("DPAD_DOWN")) {
-                        return;
-                    }
-
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -530,16 +539,6 @@ Item {
             },
             "DPAD_UP": {
                 "pressed": function() {
-                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
-                        mainContainerRoot.dispatchActivityButton("DPAD_UP");
-                        return;
-                    }
-
-                    if (!mainContainerRoot.activeActivity
-                            && mainContainerRoot.dispatchActivityButton("DPAD_UP")) {
-                        return;
-                    }
-
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -561,16 +560,6 @@ Item {
             },
             "DPAD_MIDDLE": {
                 "pressed": function() {
-                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
-                        mainContainerRoot.dispatchActivityButton("DPAD_MIDDLE");
-                        return;
-                    }
-
-                    if (!mainContainerRoot.activeActivity
-                            && mainContainerRoot.dispatchActivityButton("DPAD_MIDDLE")) {
-                        return;
-                    }
-
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -616,16 +605,6 @@ Item {
                     }
                 },
                 "long_press": function() {
-                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
-                        mainContainerRoot.dispatchActivityButton("DPAD_MIDDLE", "long_press");
-                        return;
-                    }
-
-                    if (!mainContainerRoot.activeActivity
-                            && mainContainerRoot.dispatchActivityButton("DPAD_MIDDLE", "long_press")) {
-                        return;
-                    }
-
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
@@ -656,36 +635,6 @@ Item {
                             }
                         }
                     }
-                }
-            },
-            "VOLUME_UP": {
-                "pressed": function() {
-                    mainContainerRoot.dispatchActivityButton("VOLUME_UP");
-                }
-            },
-            "VOLUME_DOWN": {
-                "pressed": function() {
-                    mainContainerRoot.dispatchActivityButton("VOLUME_DOWN");
-                }
-            },
-            "MUTE": {
-                "pressed": function() {
-                    mainContainerRoot.dispatchActivityButton("MUTE");
-                }
-            },
-            "PLAY": {
-                "pressed": function() {
-                    mainContainerRoot.dispatchActivityButton("PLAY");
-                }
-            },
-            "PREV": {
-                "pressed": function() {
-                    mainContainerRoot.dispatchActivityButton("PREV");
-                }
-            },
-            "NEXT": {
-                "pressed": function() {
-                    mainContainerRoot.dispatchActivityButton("NEXT");
                 }
             },
             "CHANNEL_UP": {
@@ -786,16 +735,6 @@ Item {
             },
             "HOME": {
                 "pressed": function() {
-                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
-                        mainContainerRoot.dispatchActivityButton("HOME");
-                        return;
-                    }
-
-                    if (!mainContainerRoot.activeActivity
-                            && mainContainerRoot.dispatchActivityButton("HOME")) {
-                        return;
-                    }
-
                     mainContainerRoot.showWhenUncovered();
 
                     if (mainContainerBlockingMouseArea.enabled) {
@@ -815,12 +754,7 @@ Item {
                         return;
                     }
 
-                    mainContainerRoot.uiNavigationMode = !mainContainerRoot.uiNavigationMode;
-
-                    if (mainContainerRoot.uiNavigationMode && pages.currentItem) {
-                        pages.currentItem.currentIndex = 0;
-                        pages.currentItem.positionViewAtBeginning();
-                    }
+                    mainContainerRoot.toggleUiNavigationMode();
                 }
             }
         }

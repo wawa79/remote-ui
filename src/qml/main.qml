@@ -392,7 +392,9 @@ ApplicationWindow {
     }
 
     Components.ButtonNavigation {
-        overrideActive: true
+        // The active activity owns VOICE while its mapping has physical-key focus.
+        overrideActive: !root.containerMainItem || !root.containerMainItem.activeActivity
+                || root.containerMainItem.uiNavigationMode
         defaultConfig: {
             "VOICE": {
                 "long_press": function() {

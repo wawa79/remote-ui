@@ -1,61 +1,53 @@
 # smartNavigation
 
-**Objectif :** dissocier la navigation dans l'interface de l'utilisation des touches physiques comme commandes de la dernière activité active.
+**Objectif :** séparer explicitement le pilotage de la dernière activité active de la navigation dans l'interface YIO.
 
-Le patch centralise le routage des touches physiques vers les mappings des activités, ajoute un mécanisme de mappings par défaut et clarifie le passage entre navigation UI et pilotage d'un appareil.
+## Dans l'écran d'une activité
 
-## Contexte de commande
+Pour chaque touche et chaque type d'appui, la résolution suit cet ordre :
 
-- L'activité ouverte/activée devient le contexte des commandes physiques.
-- Le contexte peut rester actif lorsque l'écran de détail de l'activité est fermé : fermer l'écran n'équivaut pas à arrêter l'activité.
-- Lorsqu'une activité propriétaire passe à Off, le contexte est effacé et l'interface revient au mode de navigation.
-- Une nouvelle activité activée prend le relais comme contexte de commande.
+1. mapping défini sur l'activité ;
+2. mapping de repli désigné par `#DEFAULT_BUTTON_MAPPING=<activity_entity_id>`, si le mapping propre ne fournit pas de commande valide pour ce type d'appui ;
+3. comportement natif de l'écran uniquement lorsqu'il existe (POWER, VOICE, BACK et HOME).
 
-Le comportement exact de conservation du focus après fermeture de l'écran est configurable dans la description de l'activité :
+Le repli est résolu indépendamment pour `short_press` et `long_press`. Il ne chaîne pas plusieurs activités. Les mappings long press sont donc utilisables même lorsque la commande courte de la même touche est définie sur l'activité.
+
+## Après fermeture de l'écran d'activité
+
+L'activité reste le contexte des touches physiques tant qu'elle reste active, sauf si sa description contient :
 
 ```text
 #FOCUS_HARDKEYS=0
 ```
 
-Cette directive est un opt-out : par défaut, l'activité conserve le focus des touches physiques après fermeture de son écran. La valeur `0` demande explicitement de libérer ce focus. L'ancienne directive `#ACTIVITY_HARDKEYS=1` n'est plus utilisée.
+Cette directive libère le focus à la fermeture de l'écran. Par défaut, le focus est conservé.
 
-## Mappings des touches
+Dans la liste des tuiles, HOME long press bascule entre deux modes :
 
-La résolution d'une commande suit cet ordre :
+- **Pilotage de l'activité :** toutes les touches sont envoyées au mapping de l'activité active, puis à son mapping de repli. Une touche non mappée est consommée : elle ne déclenche pas la navigation YIO. Aucune tuile n'est highlightée.
+- **Navigation YIO :** les touches retrouvent leur comportement natif : UP/DOWN déplacent la sélection dans la liste et les groupes, CHANNEL_UP/DOWN ouvrent ou ferment le groupe, LEFT/RIGHT changent de page et DPAD_MIDDLE active la tuile. La tuile sélectionnée est highlightée.
 
-1. mapping défini sur l'activité active ;
-2. mapping de l'activité de repli, si la commande ou le type d'appui demandé n'est pas défini ou est invalide ;
-3. aucun envoi si aucune commande valide n'est trouvée.
+Le basculement n'est possible que si une activité conserve le focus. Avec `#FOCUS_HARDKEYS=0`, le mode navigation reste actif après fermeture.
 
-Une commande doit notamment fournir un `entity_id` et un `cmd_id`.
+HOME long press est réservé à ce basculement dans la liste : il n'est pas envoyé au mapping de l'activité. Dans l'écran d'activité, le mapping propre ou son repli reste prioritaire pour HOME long press ; à défaut, HOME ferme l'écran.
 
-### Activité de mapping par défaut
+## Directive de mapping de repli
 
-Une activité nommée exactement `hardkey_defaults` fournit les mappings globaux lorsqu'aucune activité n'est active.
-
-Lorsqu'une activité est active, elle peut désigner une autre activité comme source de mappings par défaut avec :
+La valeur de `#DEFAULT_BUTTON_MAPPING` est l'ID d'entité d'une activité, et non son nom :
 
 ```text
 #DEFAULT_BUTTON_MAPPING=<activity_entity_id>
 ```
 
-La valeur attendue est l'ID de l'entité activité, et non son nom. Les mappings propres à l'activité restent prioritaires. Le mécanisme ne chaîne pas les activités de repli : il n'y a pas de récursion. Une cible absente ou invalide ne fournit aucun mapping de repli.
+Le mapping propre à l'activité reste prioritaire touche par touche et type d'appui par type d'appui. Une cible absente ou invalide ne fournit aucun repli.
 
-## Navigation UI et DPAD
+## Touches et intégration
 
-Le patch distingue le mode de navigation dans les tuiles du mode de commande d'une activité. En mode navigation UI, le DPAD déplace la sélection et DPAD_MIDDLE active l'élément sélectionné. Hors de ce mode, les touches sont routées vers le mapping de l'activité active lorsqu'il existe.
+Le routage concerne les boutons physiques connus de `InputController`, notamment DPAD, HOME, VOICE, VOLUME, MUTE, PLAY, PREV, NEXT, POWER et CHANNEL. Les mappings restent des commandes d'entités fournies par le Core-API ; ce patch n'en crée pas automatiquement.
 
-Les comportements DPAD_MIDDLE issus de l'ancien patch `dpad-middle` sont désormais intégrés à cette branche ; il n'est pas nécessaire de maintenir ou documenter ce patch séparément.
+Le highlight de tuile suit déjà `uiNavigationMode` dans `Base.qml`. Les contrôles de la barre d'activités ne reprennent les touches qu'en mode navigation.
 
-Le HOME long est également proposé au mapping de l'activité (ou au mapping global en l'absence d'activité) avant de retomber sur son comportement de navigation/menu. Si aucun mapping ne traite HOME long alors qu'une activité est active, le mode de navigation DPAD est activé et la première tuile est sélectionnée.
-
-Le patch ajoute par ailleurs un menu POWER permettant de choisir les activités/entités actives à éteindre, avec une action « tout éteindre » lorsque plusieurs activités sont présentes.
-
-## Touches concernées et limites
-
-Le routage prend en charge les touches physiques configurées dans le code, notamment DPAD, HOME, VOLUME_UP/DOWN, MUTE, PLAY, PREV et NEXT. Les commandes non mappées retombent sur le comportement UI prévu par le gestionnaire de touches, lorsque celui-ci en possède un.
-
-Les mappings doivent être configurés sur les entités activité selon le format attendu par l'API/Core. Ce patch ne crée pas automatiquement de commandes pour les touches non mappées.
+Les comportements utiles de l'ancien patch `dpad-middle` restent intégrés à cette branche.
 
 ## Dépendances
 

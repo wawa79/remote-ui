@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+- Activity button mappings now use the activity mapping first and the declared fallback per press type, including long presses. After the activity screen closes, HOME long press switches between activity control and native YIO navigation; #FOCUS_HARDKEYS=0 releases the activity focus.
+
 ---
 
 ## v0.86.0 - 2026-11-22

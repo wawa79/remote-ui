@@ -316,11 +316,6 @@ EntityComponents.BaseDetail {
                                                 overrideConfig[buttonMap.button] =  ({});
                                             }
 
-                                            if (buttonMap.button == "VOICE" && (entityObj.voiceAssistantEntityId != "" || Config.voiceAssistantId != "")) {
-                                                console.info("Skipping VOICE button mapping, voice assistant is present");
-                                                return;
-                                            }
-
                                             if (buttonMap.short_press) {
                                                 // let's setup short press first
                                                 let e = EntityController.get(buttonMap.short_press.entity_id);
@@ -535,51 +530,21 @@ EntityComponents.BaseDetail {
     }
 
     property var overrideConfigDefault: {
-        "DPAD_LEFT": {
-            "pressed": function() {
-                if (activityBase.state === "open") {
-                    uiPages.decrementCurrentIndex();
-                    return;
-                }
-
-                const mainScreen = containerMain ? containerMain.item : null;
-                if (!mainScreen) {
-                    return;
-                }
-
-                if (!mainScreen.uiNavigationMode && mainScreen.activeActivity) {
-                    mainScreen.dispatchActivityButton("DPAD_LEFT");
-                } else if (mainScreen.uiNavigationMode && mainScreen.pages.currentItem) {
-                    mainScreen.pages.decrementCurrentIndex();
-                }
-            }
-        },
-        "DPAD_RIGHT": {
-            "pressed": function() {
-                if (activityBase.state === "open") {
-                    uiPages.incrementCurrentIndex();
-                    return;
-                }
-
-                const mainScreen = containerMain ? containerMain.item : null;
-                if (!mainScreen) {
-                    return;
-                }
-
-                if (!mainScreen.uiNavigationMode && mainScreen.activeActivity) {
-                    mainScreen.dispatchActivityButton("DPAD_RIGHT");
-                } else if (mainScreen.uiNavigationMode && mainScreen.pages.currentItem) {
-                    mainScreen.pages.incrementCurrentIndex();
-                }
-            }
-        },
         "POWER": {
             "pressed": function() {
+                const mainScreen = containerMain ? containerMain.item : null;
+                if (mainScreen && mainScreen.dispatchActivityButton("POWER")) {
+                    return;
+                }
                 activityBase.powerOff();
             }
         },
         "VOICE": {
             "long_press": function() {
+                const mainScreen = containerMain ? containerMain.item : null;
+                if (mainScreen && mainScreen.dispatchActivityButton("VOICE", "long_press")) {
+                    return;
+                }
                 voice.start(entityObj.voiceAssistantEntityId, entityObj.voiceAssistantProfileId);
             },
             "released": function() {
