@@ -475,12 +475,40 @@ EntityComponents.BaseDetail {
     property var overrideConfigDefault: {
         "DPAD_LEFT": {
             "pressed": function() {
-                uiPages.decrementCurrentIndex();
+                if (activityBase.state === "open") {
+                    uiPages.decrementCurrentIndex();
+                    return;
+                }
+
+                const mainScreen = containerMain ? containerMain.item : null;
+                if (!mainScreen) {
+                    return;
+                }
+
+                if (!mainScreen.uiNavigationMode && mainScreen.activeActivity) {
+                    mainScreen.dispatchActivityButton("DPAD_LEFT");
+                } else if (mainScreen.uiNavigationMode && mainScreen.pages.currentItem) {
+                    mainScreen.pages.decrementCurrentIndex();
+                }
             }
         },
         "DPAD_RIGHT": {
             "pressed": function() {
-                uiPages.incrementCurrentIndex();
+                if (activityBase.state === "open") {
+                    uiPages.incrementCurrentIndex();
+                    return;
+                }
+
+                const mainScreen = containerMain ? containerMain.item : null;
+                if (!mainScreen) {
+                    return;
+                }
+
+                if (!mainScreen.uiNavigationMode && mainScreen.activeActivity) {
+                    mainScreen.dispatchActivityButton("DPAD_RIGHT");
+                } else if (mainScreen.uiNavigationMode && mainScreen.pages.currentItem) {
+                    mainScreen.pages.incrementCurrentIndex();
+                }
             }
         },
         "POWER": {
