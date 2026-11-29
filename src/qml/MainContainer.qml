@@ -795,18 +795,22 @@ Item {
                     pages.currentItem.positionViewAtBeginning();
                 },
                 "long_press": function() {
-                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
-                        mainContainerRoot.dispatchActivityButton("HOME", "long_press");
+                    if (mainContainerBlockingMouseArea.enabled) {
+                        mainContainerRoot.closeMenu();
                         return;
                     }
 
-                    if (!mainContainerRoot.activeActivity
+                    // In remote-control mode, let the active activity handle HOME long press.
+                    // If it has no command for this press type, fall through to enter DPAD navigation.
+                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity
                             && mainContainerRoot.dispatchActivityButton("HOME", "long_press")) {
                         return;
                     }
 
-                    if (mainContainerBlockingMouseArea.enabled) {
-                        mainContainerRoot.closeMenu();
+                    // With no active activity, allow the global hardkey_defaults mapping to handle it.
+                    // If no mapping exists, keep the original page-menu behavior.
+                    if (!mainContainerRoot.activeActivity
+                            && mainContainerRoot.dispatchActivityButton("HOME", "long_press")) {
                         return;
                     }
 
