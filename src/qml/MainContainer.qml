@@ -158,6 +158,21 @@ Item {
         }
     }
 
+    // Keep the tile highlight synchronized with the physical-command context when an
+    // activity screen closes. Its activity remains the hardkey target until it is stopped.
+    Connections {
+        target: root
+        ignoreUnknownSignals: true
+
+        function onIsActivityOpenChanged() {
+            if (root.isActivityOpen) {
+                mainContainerRoot.uiNavigationMode = false;
+            } else {
+                mainContainerRoot.uiNavigationMode = mainContainerRoot.activeActivityId === "";
+            }
+        }
+    }
+
     property QtObject entityObjToEdit
     property QtObject groupObjToEdit
 
@@ -795,7 +810,11 @@ Item {
                     pages.currentItem.positionViewAtBeginning();
                 },
                 "long_press": function() {
-                    // HOME long press is reserved for toggling DPAD navigation.
+                    // HOME long press only toggles tile navigation from the tile list.
+                    if (isSecondContainerLoaded || root.isActivityOpen) {
+                        return;
+                    }
+
                     mainContainerRoot.uiNavigationMode = !mainContainerRoot.uiNavigationMode;
 
                     if (mainContainerRoot.uiNavigationMode && pages.currentItem) {
