@@ -150,20 +150,18 @@ Rectangle {
         id: buttonNavigation
         physicalKeyHandler: function(key, pressType) {
             const mainScreen = containerMain ? containerMain.item : null;
-            if (mainScreen && mainScreen.activeActivity && mainScreen.uiNavigationMode
-                    && key.indexOf("DPAD_") === 0) {
-                return false;
-            }
-            return mainScreen && mainScreen.dispatchActivityButton
+            const isCurrentActivityScreen = entityObj
+                    && entityObj.type === EntityTypes.Activity
+                    && mainScreen && mainScreen.activeActivityId === entityObj.id;
+            return isCurrentActivityScreen && mainScreen.dispatchActivityButton
                     ? mainScreen.dispatchActivityButton(key, pressType) : false;
         }
         physicalKeyHasHandler: function(key, pressType) {
             const mainScreen = containerMain ? containerMain.item : null;
-            if (mainScreen && mainScreen.activeActivity && mainScreen.uiNavigationMode
-                    && key.indexOf("DPAD_") === 0) {
-                return false;
-            }
-            return mainScreen && mainScreen.hasActivityButtonCommand
+            const isCurrentActivityScreen = entityObj
+                    && entityObj.type === EntityTypes.Activity
+                    && mainScreen && mainScreen.activeActivityId === entityObj.id;
+            return isCurrentActivityScreen && mainScreen.hasActivityButtonCommand
                     ? mainScreen.hasActivityButtonCommand(key, pressType) : false;
         }
         defaultConfig: {

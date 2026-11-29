@@ -465,7 +465,7 @@ ListView {
 
                         Components.ButtonNavigation {
                             id: headerButtonNavigation
-                            overrideActive: page._isCurrentItem && activityList.visible && activityListItem._isCurrentItem && ui.inputController.activeItem == mainContainerRoot && (!root.containerMainItem || root.containerMainItem.activeActivityId === "")
+                            overrideActive: page._isCurrentItem && activityList.visible && activityListItem._isCurrentItem && ui.inputController.activeItem == mainContainerRoot && (!root.containerMainItem || root.containerMainItem.uiNavigationMode)
                             defaultConfig: {
                                 "VOLUME_UP": {
                                     "pressed": function() {
