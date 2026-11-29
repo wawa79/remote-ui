@@ -795,6 +795,16 @@ Item {
                     pages.currentItem.positionViewAtBeginning();
                 },
                 "long_press": function() {
+                    if (!mainContainerRoot.uiNavigationMode && mainContainerRoot.activeActivity) {
+                        mainContainerRoot.dispatchActivityButton("HOME", "long_press");
+                        return;
+                    }
+
+                    if (!mainContainerRoot.activeActivity
+                            && mainContainerRoot.dispatchActivityButton("HOME", "long_press")) {
+                        return;
+                    }
+
                     if (mainContainerBlockingMouseArea.enabled) {
                         mainContainerRoot.closeMenu();
                         return;
